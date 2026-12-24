@@ -131,18 +131,36 @@ wss.on('connection', ws => {
     if (m.t === 'create' || m.t === 'join') {
       const name = norm(m.name);
       if (!name) return send(ws, { t: 'error', msg: 'اكتب اسمك الأول' });
+      // already in a room on this socket: never re-register (host taps start/create/join again)
+      if (me && room && room.players.get(me.id) === me) {
+        send(ws, { t: 'joined', id: me.id, code: room.code, host: room.hostId === me.id });
+        lobby(room);
+        return;
+      }
       if (m.t === 'create') {
         room = { code: makeCode(), hostId: null, players: new Map(), started: false, zoneR: 34 };
         rooms.set(room.code, room);
       } else {
         room = rooms.get(String(m.code || '').trim().toUpperCase());
         if (!room) return send(ws, { t: 'error', msg: 'الكود غلط، اتأكد منه' });
-        if (room.started) return send(ws, { t: 'error', msg: 'الماتش بدأ خلاص، استنى اللي بعده' });
-        if ([...room.players.values()].filter(p => !p.bot).length >= 6) return send(ws, { t: 'error', msg: 'الغرفة مليانة' });
+        const self = [...room.players.values()].find(p => p.name === name && !p.bot && m.token && p.token === String(m.token).slice(0, 64));
+        if (!self && room.started) return send(ws, { t: 'error', msg: 'الماتش بدأ خلاص، استنى اللي بعده' });
+        if (!self && [...room.players.values()].filter(p => !p.bot).length >= 6) return send(ws, { t: 'error', msg: 'الغرفة مليانة' });
       }
-      if ([...room.players.values()].some(p => p.name === name)) return send(ws, { t: 'error', msg: 'الاسم ده مستخدم في الغرفة، اختار غيره أو اكتب اسمك' });
+      const token = String(m.token || '').slice(0, 64);
+      // duplicate check excludes self: same name + same token = same player reconnecting/re-tapping
+      const existing = [...room.players.values()].find(p => p.name === name && !p.bot);
+      if (existing) {
+        if (token && existing.token === token) {
+          existing.ws = ws; me = existing;
+          send(ws, { t: 'joined', id: me.id, code: room.code, host: room.hostId === me.id });
+          lobby(room);
+          return;
+        }
+        return send(ws, { t: 'error', msg: 'الاسم ده مستخدم في الغرفة، اختار غيره أو اكتب اسمك' });
+      }
       const id = 'p' + (nextId++);
-      me = { id, name, bot: false, ws, alive: true, hp: isMustafa(name) ? 130 : 100, kills: 0, fat: isMustafa(name), x: 0, z: 0, ry: 0 };
+      me = { id, name, token, bot: false, ws, alive: true, hp: isMustafa(name) ? 130 : 100, kills: 0, fat: isMustafa(name), x: 0, z: 0, ry: 0 };
       room.players.set(id, me);
       if (!room.hostId) room.hostId = id;
       send(ws, { t: 'joined', id, code: room.code, host: room.hostId === id });
@@ -176,6 +194,7 @@ wss.on('connection', ws => {
   });
   ws.on('close', () => {
     if (!room || !me) return;
+    if (me.ws !== ws) return; // stale socket after reconnect/reattach: player lives on new socket
     room.players.delete(me.id);
     if (room.hostId === me.id) {
       const next = [...room.players.values()].find(p => !p.bot);

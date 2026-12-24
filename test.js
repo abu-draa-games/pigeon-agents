@@ -18,6 +18,41 @@ function client() {
   let ok = true; const check = (name, cond) => { console.log((cond ? '✅' : '❌') + ' ' + name); if (!cond) ok = false; };
   try {
     await wait(700);
+    // سيناريو محمد: عمل غرفة بالناغى، ضغط اسمه وابدأ — لازم يبدأ من غير خطأ اسم مكرر
+    const host = await client();
+    host.sendObj({ t: 'create', name: 'الناغى', token: 'tok-host' });
+    const hostJoined = await host.waitFor(m => m.t === 'joined');
+    check('الناغى عمل غرفة وهو صاحبها', !!hostJoined.code && hostJoined.host);
+    // إعادة دخول بنفس الاسم على نفس الاتصال (ضغطة زيادة) = نفس اللاعب
+    host.msgs.length = 0;
+    host.sendObj({ t: 'join', name: 'الناغى', code: hostJoined.code, token: 'tok-host' });
+    const rejoin = await host.waitFor(m => m.t === 'joined' || m.t === 'error');
+    check('إعادة الدخول بنفس الاسم/التوكن مش خطأ مكرر', rejoin.t === 'joined' && rejoin.id === hostJoined.id);
+    // إعادة اتصال من سوكيت جديد بنفس التوكن = نفس اللاعب
+    const host2 = await client();
+    host2.sendObj({ t: 'join', name: 'الناغى', code: hostJoined.code, token: 'tok-host' });
+    const reattach = await host2.waitFor(m => m.t === 'joined' || m.t === 'error');
+    check('إعادة الاتصال بنفس التوكن رجعت نفس اللاعب', reattach.t === 'joined' && reattach.id === hostJoined.id && reattach.host);
+    host.close(); // سوكيت قديم يقفل: اللاعب ميموتش
+    await wait(300);
+    // نفس الاسم بتوكن مختلف = مكرر يترفض
+    const dupClient = await client();
+    dupClient.sendObj({ t: 'join', name: 'الناغى', code: hostJoined.code, token: 'tok-other' });
+    const dupErr = await dupClient.waitFor(m => m.t === 'error');
+    check('نفس الاسم من لاعب تاني اترفض', !!dupErr);
+    dupClient.close();
+    // اسم مختلف يدخل عادي
+    const guest = await client();
+    guest.sendObj({ t: 'join', name: 'الكوش', code: hostJoined.code, token: 'tok-guest' });
+    const guestJoined = await guest.waitFor(m => m.t === 'joined');
+    check('اسم مختلف دخل الغرفة', !!guestJoined.id);
+    // صاحب الغرفة يبدأ مباشرة
+    host2.sendObj({ t: 'start', fill: true });
+    const hostStart = await guest.waitFor(m => m.t === 'start');
+    check('صاحب الغرفة الناغى بدأ الماتش بنجاح', hostStart.players.length === 6 && hostStart.players.some(p => p.name === 'الناغى'));
+    host2.close(); guest.close();
+    await wait(300);
+
     const a = await client(), b = await client();
     a.sendObj({ t: 'create', name: 'مصطفى أبو كلبه' });
     const joined = await a.waitFor(m => m.t === 'joined');
