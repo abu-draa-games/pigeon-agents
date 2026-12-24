@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>عملاء الحمام أونلاين</title>
+<meta name="description" content="عملاء الحمام أونلاين — عزبة أبو دراع لإنتاج الألعاب">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:system-ui,'Segoe UI',Tahoma,Arial,sans-serif;background:#87a8c0;color:#fff;overflow:hidden;touch-action:none}
+#game{position:fixed;inset:0}
+canvas{display:block}
+.panel{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:14px;z-index:20;background:rgba(10,18,28,.35)}
+.card{background:rgba(13,22,34,.92);border:2px solid #f5b942;border-radius:22px;padding:20px;max-width:460px;width:100%;max-height:94vh;overflow:auto;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.5)}
+.brand{color:#f5b942;font-weight:700;font-size:14px}
+h1{margin:4px 0;font-size:42px}
+.sub{opacity:.9;line-height:1.6}
+input{width:100%;padding:14px;border-radius:14px;border:2px solid #f5b942;background:#0a1420;color:#fff;font-size:19px;text-align:center;margin:8px 0}
+.chars{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:8px 0}
+.chars button,.btn{border:0;border-radius:14px;padding:12px 16px;font-size:17px;font-weight:700;cursor:pointer;background:#24344a;color:#fff}
+.chars button.sel{background:#f5b942;color:#111}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.big{background:linear-gradient(#ffd25e,#f59e0b);color:#111;font-size:23px;width:100%;padding:16px;border-radius:16px}
+.blue{background:#2563eb}.green{background:#16a34a}
+#players{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.slot{background:#1b2a3f;border-radius:12px;padding:10px;font-weight:700}
+.slot.me{outline:2px solid #f5b942}
+#err{color:#fca5a5;min-height:22px;font-weight:700}
+#hud{position:fixed;inset:0;pointer-events:none;z-index:10;display:none}
+#objective{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.55);padding:8px 16px;border-radius:999px;font-weight:800;white-space:nowrap}
+#stats{position:absolute;top:52px;right:10px;background:rgba(0,0,0,.55);padding:8px 12px;border-radius:12px;font-weight:800;line-height:1.7}
+#feed{position:absolute;top:52px;left:10px;font-weight:800;text-shadow:0 1px 3px #000;line-height:1.7}
+#banner{position:absolute;top:22%;left:50%;transform:translateX(-50%);font-size:34px;font-weight:900;text-shadow:0 3px 8px #000;opacity:0;transition:opacity .3s;white-space:nowrap}
+#cross{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:30px;display:none;text-shadow:0 0 6px #000}
+#joy{position:absolute;bottom:26px;right:22px;width:124px;height:124px;border-radius:50%;background:rgba(255,255,255,.18);border:2px solid rgba(255,255,255,.5);pointer-events:auto}
+#stick{position:absolute;left:37px;top:37px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.75)}
+.btns{position:absolute;bottom:20px;left:14px;display:grid;grid-template-columns:repeat(3,62px);gap:9px;pointer-events:auto}
+.btns button{height:62px;border-radius:50%;border:2px solid rgba(255,255,255,.6);background:rgba(13,22,34,.72);color:#fff;font-size:13px;font-weight:800}
+.btns button:active{background:#f5b942;color:#111}
+#speaking{position:absolute;bottom:170px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.6);padding:6px 14px;border-radius:999px;font-weight:800;display:none}
+label.fill{display:flex;gap:8px;align-items:center;justify-content:center;margin:10px;font-weight:700}
+label.fill input{width:auto;margin:0}
+</style>
+</head>
+<body>
+<div id="game"></div>
+
+<div class="panel" id="lobbyPanel">
+  <div class="card">
+    <div class="brand">🕊️ عزبة أبو دراع لإنتاج الألعاب</div>
+    <h1>عملاء الحمام</h1>
+    <div class="sub">إنت حمامة عميلة سرية وسط سرب كبير، وعملاء منافسين مستخبيين زيك. آخر عميل واقف يكسب!</div>
+    <div style="font-weight:800;margin-top:12px">اكتب اسمك أو اختار من بين أهم الشخصيات هنا</div>
+    <input id="name" placeholder="✍️ اكتب اسمك هنا..." maxlength="24">
+    <div class="chars" id="chars"></div>
+    <div class="row">
+      <button class="btn blue" id="createBtn">➕ إنشاء غرفة</button>
+      <input id="code" placeholder="الكود" maxlength="4" style="text-transform:uppercase">
+      <button class="btn green" id="joinBtn">دخول</button>
+    </div>
+    <div id="err"></div>
+    <div id="roomBox" style="display:none">
+      <div style="font-size:20px;font-weight:900">كود الغرفة: <span id="roomCode" style="color:#f5b942"></span></div>
+      <div id="players"></div>
+      <label class="fill"><input type="checkbox" id="fill" checked> كمّل الخانات الفاضية بعملاء</label>
+      <button class="btn big" id="startBtn">🕊️ ابدأ اللعب</button>
+      <div id="waitMsg" class="sub"></div>
+    </div>
+  </div>
+</div>
+
+<div id="hud">
+  <div id="objective">آخر عميل واقف يكسب 🕊️</div>
+  <div id="stats"></div>
+  <div id="feed"></div>
+  <div id="banner"></div>
+  <div id="cross">⊕</div>
+  <div id="speaking"></div>
+  <div id="joy"><div id="stick"></div></div>
+  <div class="btns">
+    <button id="bShoot">🔫 اضرب</button>
+    <button id="bAim">🎯 صوّب</button>
+    <button id="bPeck">🌾 انقر</button>
+    <button id="bDash">💨 طير</button>
+    <button id="bPoop">💩 قنبلة</button>
+    <button id="bBait">🍞 طُعم</button>
+    <button id="bDance">🪩 ارقص</button>
+    <button id="bMic">🎤 اتكلم</button>
+    <button id="bMute">🔊</button>
+  </div>
+</div>
+
+<div class="panel" id="endPanel" style="display:none">
+  <div class="card">
+    <div class="brand">عزبة أبو دراع لإنتاج الألعاب</div>
+    <h1 id="endTitle"></h1>
+    <div id="endList" class="sub"></div>
+    <button class="btn big" id="againBtn">العب تاني</button>
+  </div>
+</div>
+
+<script src="three.min.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
