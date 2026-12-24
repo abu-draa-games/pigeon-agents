@@ -61,7 +61,7 @@ function startMatch(room, fill) {
     p.x = pos.x; p.z = pos.z; p.alive = true; p.kills = 0;
     p.hp = isMustafa(p.name) ? 130 : 100; p.fat = isMustafa(p.name);
   }
-  room.started = true; room.startedAt = Date.now(); room.zoneR = 34; room.eventAt = Date.now() + 25000;
+  room.started = true; room.startedAt = Date.now(); room.zoneR = 46; room.eventAt = Date.now() + 13000;
   broadcast(room, { t: 'start', code: room.code, players: publicPlayers(room), zoneR: room.zoneR });
 }
 
@@ -94,14 +94,14 @@ setInterval(() => {
     if (now >= room.eventAt) {
       room.eventAt = now + 30000;
       const ev = ['bread', 'disco', 'cat', 'gold'][Math.floor(Math.random() * 4)];
-      broadcast(room, { t: 'event', ev });
+      broadcast(room, { t: 'event', ev, x: (Math.random()-0.5)*44, z: (Math.random()-0.5)*30, dir: Math.random()<0.5?1:-1 });
     }
     // منطقة بتضيق بعد دقيقة
     const elapsed = (now - room.startedAt) / 1000;
-    const targetR = elapsed < 60 ? 34 : Math.max(10, 34 - (elapsed - 60) * 0.12);
+    const targetR = elapsed < 40 ? 46 : elapsed < 95 ? 46-(elapsed-40)/55*19 : elapsed < 155 ? 27-(elapsed-95)/60*10 : Math.max(10.5, 17-(elapsed-155)/60*6.5);
     if (Math.abs(targetR - room.zoneR) > 0.5) { room.zoneR = targetR; broadcast(room, { t: 'zone', r: room.zoneR }); }
     for (const p of room.players.values()) {
-      if (p.alive && Math.hypot(p.x, p.z) > room.zoneR + 4) damage(room, p, 2, null);
+      if (p.alive && Math.hypot(p.x, p.z) > room.zoneR) damage(room, p, 1, null);
     }
     // عملاء كمبيوتر
     for (const p of room.players.values()) {
@@ -115,7 +115,7 @@ setInterval(() => {
         if (targets.length && Math.random() < 0.55) {
           const q = targets[Math.floor(Math.random() * targets.length)];
           broadcast(room, { t: 'shot', id: p.id, x: p.x, z: p.z, ry: Math.atan2(q.x - p.x, q.z - p.z) });
-          if (Math.random() < 0.4) damage(room, q, 18, p);
+          if (Math.random() < 0.4) damage(room, q, 16, p);
         }
       }
     }
@@ -155,9 +155,9 @@ wss.on('connection', ws => {
       if (!room.started) startMatch(room, m.fill !== false);
     } else if (m.t === 'state') {
       me.x = +m.x || 0; me.z = +m.z || 0; me.ry = +m.ry || 0;
-      broadcast(room, { t: 'state', id: me.id, x: me.x, z: me.z, ry: me.ry, anim: m.anim || '', aim: !!m.aim }, me.id);
+      broadcast(room, { t: 'state', id: me.id, x: me.x, z: me.z, y: +m.y||0, ry: me.ry, weapon: !!m.weapon, peck: !!m.peck, dance: !!m.dance, flap: !!m.flap }, me.id);
     } else if (m.t === 'shot') {
-      broadcast(room, { t: 'shot', id: me.id, name: me.name, x: me.x, z: me.z, ry: +m.ry || 0 }, me.id);
+      broadcast(room, { t: 'shot', id: me.id, name: me.name, x: me.x, z: me.z, ry: +m.ry || 0, weaponType: String(m.weaponType||'revolver') }, me.id);
     } else if (m.t === 'hit') {
       const target = room.players.get(m.target);
       if (target && target.id !== me.id && me.alive) damage(room, target, Math.min(60, Math.max(1, +m.dmg || 25)), me);
@@ -168,6 +168,8 @@ wss.on('connection', ws => {
       }
     } else if (m.t === 'voice') {
       if (typeof m.data === 'string' && m.data.length < 400000) broadcast(room, { t: 'voice', id: me.id, name: me.name, data: m.data, mime: String(m.mime || 'audio/webm') }, me.id);
+    } else if (m.t === 'selfhit') {
+      if (me.alive) damage(room, me, Math.min(20, Math.max(1, +m.dmg || 3)), null);
     } else if (m.t === 'chat') {
       broadcast(room, { t: 'chat', name: me.name, msg: norm(m.msg).slice(0, 80) });
     }
