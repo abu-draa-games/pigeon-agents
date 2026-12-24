@@ -133,6 +133,52 @@
     #hint { bottom:calc(max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)) + 218px); font-size:14px; }
     .howto { font-size:13.5px; line-height:1.75; }
   }
+
+  #rotateHint { display:none; }
+  @media (orientation:portrait) and (max-width:620px) {
+    #rotateHint { display:block; position:absolute; bottom:calc(max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)) + 8px); right:50%; transform:translateX(50%); background:rgba(10,18,28,.62); border:1px solid rgba(255,215,106,.65); color:#ffe9b0; border-radius:999px; padding:4px 12px; font-size:12px; font-weight:900; white-space:nowrap; }
+  }
+  @media (orientation:landscape) and (max-height:560px) {
+    #topbar { padding:calc(env(safe-area-inset-top,0px) + 5px) calc(env(safe-area-inset-right,0px) + 8px) 0 calc(env(safe-area-inset-left,0px) + 8px); gap:6px; }
+    .plate { padding:4px 8px; border-radius:10px; }
+    #statusPlate { min-width:148px; }
+    .rowline { font-size:11px; line-height:1.35; gap:5px; }
+    .barWrap { height:8px; } .bullet { width:6px; height:12px; } #ammoRow { min-height:13px; }
+    #agentsLeft { font-size:14px; } #timer { font-size:11px; }
+    #objectivePlate { top:calc(env(safe-area-inset-top,0px) + 62px); width:min(500px,48vw); padding:4px 10px 6px; border-radius:11px; }
+    #objectiveTitle { font-size:14px; } #objectiveSub { font-size:11px; } #eventBarWrap { height:6px; margin-top:3px; }
+    #feed { top:calc(env(safe-area-inset-top,0px) + 128px); right:calc(env(safe-area-inset-right,0px) + 8px); max-width:42vw; }
+    .feedItem { font-size:11.5px; padding:3px 8px; }
+    #voiceTag { top:calc(env(safe-area-inset-top,0px) + 112px); left:calc(env(safe-area-inset-left,0px) + 8px); font-size:11.5px; }
+    #banner { top:18%; font-size:clamp(24px,6vh,38px); }
+    #hint { bottom:calc(max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)) + 66px); font-size:13px; padding:0 210px; }
+    #joyBase { left:calc(env(safe-area-inset-left,0px) + 14px); bottom:calc(max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)) + 14px); width:104px; height:104px; }
+    #joyKnob { width:46px; height:46px; margin:-23px; }
+    #btns { right:calc(env(safe-area-inset-right,0px) + 10px); bottom:calc(max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)) + 8px); width:172px; height:172px; }
+    #btnShoot { width:80px; height:80px; bottom:26px; font-size:19px; }
+    #btnWeapon { width:62px; height:62px; right:86px; bottom:84px; font-size:14px; }
+    #btnPeck { width:60px; height:60px; right:92px; bottom:4px; font-size:14px; }
+    #btnHop { width:54px; height:54px; right:4px; bottom:118px; font-size:12.5px; }
+    #btnCoo { width:52px; height:52px; right:126px; bottom:56px; font-size:12px; }
+    #abilities { left:calc(env(safe-area-inset-left,0px) + 130px); bottom:calc(max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)) + 14px); flex-direction:row; gap:6px; }
+    #abilities .gbtn { width:50px; height:50px; font-size:13px; }
+    #abilities .gbtn small { font-size:9px; }
+    .overlay { padding:8px; align-items:flex-start; }
+    .card { width:min(880px,97vw); max-height:calc(100dvh - 16px); padding:12px 16px 10px; border-radius:16px; }
+    .kicker { font-size:11px; } h1 { font-size:32px; } .sub { font-size:13px; margin-bottom:8px; }
+    .lobby { padding:8px; margin-bottom:8px; } .lobbyTitle { font-size:14px; margin-bottom:6px; }
+    .nameInput { font-size:15px; padding:8px; margin-bottom:6px; }
+    .roomRow { margin-bottom:6px; } .roomBtn { min-height:42px; padding:8px 6px; font-size:14px; } .codeInput { padding:7px 6px; font-size:15px; }
+    #roomStatus { font-size:12.5px; margin-bottom:6px; }
+    #slots { grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; }
+    .slot { min-height:34px; padding:5px 8px; font-size:12.5px; }
+    .bigBtn { font-size:19px; min-height:48px; padding:10px 36px; }
+    .pickLabel { font-size:14px; margin-bottom:6px; }
+    #nameChips { gap:6px; margin-bottom:8px; } .chip { min-height:36px; padding:6px 12px; font-size:13.5px; }
+    .howto { max-width:760px; font-size:12.5px; line-height:1.65; margin-bottom:8px; }
+    .studio { margin-top:4px; font-size:13px; padding:4px 12px; } .note { margin-top:6px; font-size:11.5px; }
+    #endTitle { font-size:36px; } #endStats { font-size:14px; line-height:1.7; margin-bottom:8px; }
+  }
 </style>
 </head>
 <body>
@@ -164,6 +210,7 @@
   <div id="voiceTag"></div>
   <div id="cross"><div class="ring"></div><div class="dot"></div><div class="tick t1"></div><div class="tick t2"></div><div class="tick t3"></div><div class="tick t4"></div><div id="hitmark"><span></span><span></span></div></div>
   <div id="hint"></div>
+  <div id="rotateHint">🔄 لف الموبايل بالعرض للعب أوسع</div>
 </div>
 
 <div id="controls" class="hidden">
@@ -4976,10 +5023,25 @@ sun.shadow.camera.far=180; sun.shadow.bias=-0.0006;
 scene.add(sun);
 var muzzleLight=new THREE.PointLight(0xffb84d,0,14,2); scene.add(muzzleLight);
 
-window.addEventListener("resize",function(){
-  camera.aspect=window.innerWidth/window.innerHeight; camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth,window.innerHeight);
-});
+function fitViewport(){
+  var w=(window.visualViewport&&window.visualViewport.width)||window.innerWidth;
+  var h=(window.visualViewport&&window.visualViewport.height)||window.innerHeight;
+  document.documentElement.style.setProperty("--app-h",h+"px");
+  camera.aspect=w/h; camera.fov=(w>h&&h<=560)?64:58; camera.updateProjectionMatrix();
+  renderer.setSize(w,h);
+}
+window.addEventListener("resize",fitViewport);
+window.addEventListener("orientationchange",function(){ setTimeout(fitViewport,60); setTimeout(fitViewport,350); });
+if(window.visualViewport)window.visualViewport.addEventListener("resize",fitViewport);
+fitViewport();
+function tryLandscape(){
+  try{
+    var lock=function(){ if(screen.orientation&&screen.orientation.lock)screen.orientation.lock("landscape").catch(function(){}); };
+    if(document.documentElement.requestFullscreen&&!document.fullscreenElement){
+      var p=document.documentElement.requestFullscreen(); if(p&&p.then)p.then(lock).catch(lock); else lock();
+    } else lock();
+  }catch(e){}
+}
 /* ================= textures & materials ================= */
 function canvasTex(w,h,draw,rx,ry){
   var c=document.createElement("canvas"); c.width=w; c.height=h;
@@ -6968,7 +7030,7 @@ function netStartMatch(m){
   });
   G.playing=true; G.over=false; G.eventT=13;
   $("startScreen").classList.add("hidden"); $("endScreen").classList.add("hidden");
-  $("hud").classList.remove("hidden"); $("controls").classList.remove("hidden");
+  tryLandscape(); fitViewport(); $("hud").classList.remove("hidden"); $("controls").classList.remove("hidden");
   $("feed").innerHTML="";
   banner("🏆 آخر عميل واقف يكسب!","#ffd76a");
   feed("الغرفة "+NET.code+" — "+roster.length+" عملاء على السطح! 🎉");
@@ -7007,7 +7069,7 @@ $("startBtn").addEventListener("click",function(){
   if(!NET.id){ roomStatus("⚠️ اعمل غرفة أو ادخل بكود صاحبك الأول."); return; }
   if(!NET.host){ roomStatus("استنى صاحب الغرفة يبدأ الماتش…"); return; }
   if(NET.started)return;
-  roomStatus("بيبدأ الماتش… 🕊️");
+  tryLandscape(); roomStatus("بيبدأ الماتش… 🕊️");
   netSend({t:"start",fill:true});
 });
 $("againBtn").addEventListener("click",function(){
