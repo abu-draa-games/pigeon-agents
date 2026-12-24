@@ -6844,7 +6844,7 @@ function endGame(won,attacker){
 
 /* ===== online: rooms over WebSocket ===== */
 G.customName=""; G.roomCode=null;
-var NET={on:false,ws:null,id:null,host:false,code:null,players:[],zoneR:46,muted:false,started:false};
+var NET={on:false,ws:null,id:null,host:false,code:null,players:[],zoneR:46,muted:false,started:false,connecting:false,token:(function(){try{var t=sessionStorage.getItem("pigeonToken");if(!t){t="t"+Math.random().toString(36).slice(2)+Date.now().toString(36);sessionStorage.setItem("pigeonToken",t);}return t;}catch(e){return "t"+Math.random().toString(36).slice(2);}})()};
 function netSend(o){ if(NET.ws&&NET.ws.readyState===1)NET.ws.send(JSON.stringify(o)); }
 function myChosenName(){ return (G.customName||NAMES[G.selected]||"").trim(); }
 function renderSlots(){
@@ -6869,21 +6869,30 @@ function roomStatus(html){ $("roomStatus").innerHTML=html; }
 function netConnect(action,code){
   var name=myChosenName();
   if(!name){ roomStatus("⚠️ اكتب اسمك أو اختار شخصية الأول."); return; }
+  // already in a room: tapping create/join again (incl. own code) is a no-op, never re-register same name
+  if(NET.id&&NET.code){
+    if(action==="create"||String(code||"").toUpperCase()===NET.code){
+      roomStatus("✅ إنت داخل الغرفة <b>"+NET.code+"</b> خلاص"+(NET.host?"، دوس ابدأ اللعب 🕊️":"، استنى صاحب الغرفة يبدأ…"));
+      return;
+    }
+  }
+  if(NET.connecting)return;
+  NET.connecting=true;
   audio();
   if(NET.ws)try{NET.ws.close();}catch(e){}
   var proto=location.protocol==="https:"?"wss://":"ws://";
   var ws=new WebSocket(proto+location.host); NET.ws=ws;
   roomStatus("بيتصل…");
-  ws.onopen=function(){ ws.send(JSON.stringify(action==="create"?{t:"create",name:name}:{t:"join",name:name,code:code})); };
+  ws.onopen=function(){ ws.send(JSON.stringify(action==="create"?{t:"create",name:name,token:NET.token}:{t:"join",name:name,code:code,token:NET.token})); };
   ws.onmessage=function(ev){ var m; try{m=JSON.parse(ev.data);}catch(e){return;} netMsg(m); };
-  ws.onclose=function(){ if(G.playing)feed("⚠️ الاتصال اتقطع"); };
-  ws.onerror=function(){ roomStatus("⚠️ الاتصال فشل، جرب تاني."); };
+  ws.onclose=function(){ NET.connecting=false; if(G.playing)feed("⚠️ الاتصال اتقطع"); };
+  ws.onerror=function(){ NET.connecting=false; roomStatus("⚠️ الاتصال فشل، جرب تاني."); };
 }
 function entityByNet(id){ if(player&&player.netId===id)return player;
   for(var i=0;i<agents.length;i++)if(agents[i].netId===id)return agents[i]; return null; }
 function netMsg(m){
-  if(m.t==="error"){ roomStatus("⚠️ "+m.msg); tone(220,160,0.12,"square",0.12); return; }
-  if(m.t==="joined"){ NET.id=m.id; NET.host=!!m.host; NET.code=m.code; G.roomCode=m.code;
+  if(m.t==="error"){ NET.connecting=false; roomStatus("⚠️ "+m.msg); tone(220,160,0.12,"square",0.12); return; }
+  if(m.t==="joined"){ NET.connecting=false; NET.id=m.id; NET.host=!!m.host; NET.code=m.code; G.roomCode=m.code;
     $("codeInput").value=m.code;
     roomStatus("✅ كود الغرفة: <b>"+m.code+"</b><br>ابعت الكود لصحابك وخليهم يدخلوا بيه."); return; }
   if(m.t==="lobby"){ NET.players=m.players||[]; NET.host=(m.hostId===NET.id); renderSlots(); return; }
@@ -6986,6 +6995,8 @@ NAMES.forEach(function(name,i){
   b.className="chip"+(i===G.selected?" sel":"");
   b.innerHTML='<span class="band" style="background:'+BAND_CSS[i]+'"></span>'+name;
   b.addEventListener("click",function(){
+    if(i===G.selected&&!G.customName)return; // tapping own selected character: no-op
+    if(NET.id){ roomStatus("✅ إنت داخل الغرفة خلاص"+(NET.host?"، دوس ابدأ اللعب 🕊️":"، استنى صاحب الغرفة يبدأ…")); return; }
     G.selected=i; G.customName=""; $("nameInput").value=""; audio(); sCoo();
     Array.prototype.forEach.call(chipsBox.children,function(c,j){c.classList.toggle("sel",j===i);});
     renderSlots(); setupMatch();
@@ -6995,6 +7006,8 @@ NAMES.forEach(function(name,i){
 $("startBtn").addEventListener("click",function(){
   if(!NET.id){ roomStatus("⚠️ اعمل غرفة أو ادخل بكود صاحبك الأول."); return; }
   if(!NET.host){ roomStatus("استنى صاحب الغرفة يبدأ الماتش…"); return; }
+  if(NET.started)return;
+  roomStatus("بيبدأ الماتش… 🕊️");
   netSend({t:"start",fill:true});
 });
 $("againBtn").addEventListener("click",function(){
